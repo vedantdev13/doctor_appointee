@@ -93,10 +93,10 @@ exports.getAllDoctors = async (query) => {
   page = parseInt(page, 10);
   limit = parseInt(limit, 10);
   
-  // Base query ensures only approved and accepting doctors are shown
+  // Base query ensures only accepting doctors are shown (admin approval bypassed for now)
   const dbQuery = {
-    isApprovedByAdmin: true,
-    acceptingAppointments: true
+    // isApprovedByAdmin: true, // Bypassed for now to allow immediate discovery
+    acceptingAppointments: { $ne: false } // Fix: allow legacy docs missing the field to be treated as true
   };
   
   if (specialization) {

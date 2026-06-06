@@ -70,7 +70,7 @@ const doctorSchema = new mongoose.Schema(
     }],
     isApprovedByAdmin: {
       type: Boolean,
-      default: false
+      default: true
     },
     acceptingAppointments: {
       type: Boolean,
