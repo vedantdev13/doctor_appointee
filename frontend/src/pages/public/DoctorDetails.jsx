@@ -2,7 +2,12 @@ import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useGetDoctorByIdQuery } from '../../features/doctor/doctorApi';
-import { useBookAppointmentMutation, useGetBookedSlotsQuery } from '../../features/appointment/appointmentApi';
+import { 
+  useBookAppointmentMutation, 
+  useGetBookedSlotsQuery, 
+  useCreateRazorpayOrderMutation, 
+  useVerifyPaymentMutation 
+} from '../../features/appointment/appointmentApi';
 import { useGetDoctorReviewsQuery } from '../../features/review/reviewApi';
 import { toast } from 'react-hot-toast';
 import Button from '../../components/common/Button';
@@ -21,7 +26,10 @@ const DoctorDetails = () => {
   const { data: reviewsData } = useGetDoctorReviewsQuery(id, { skip: !id });
   const reviews = reviewsData?.data?.reviews || [];
 
-  const [bookAppointment, { isLoading: isBooking }] = useBookAppointmentMutation();
+  const [createRazorpayOrder] = useCreateRazorpayOrderMutation();
+  const [verifyPayment] = useVerifyPaymentMutation();
+  const [isPaymentProcessing, setIsPaymentProcessing] = useState(false);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
 
   // Generate next 7 days for the date picker
   const availableDates = useMemo(() => {
@@ -75,6 +83,11 @@ const DoctorDetails = () => {
       navigate('/login');
       return;
     }
+    if (!user) {
+      toast.error('Session expired or invalid. Please log in again.');
+      navigate('/login');
+      return;
+    }
     if (user.role !== 'patient') {
       toast.error('Only patients can book appointments');
       return;
@@ -84,18 +97,69 @@ const DoctorDetails = () => {
       return;
     }
 
+    setIsPaymentProcessing(true);
+
     try {
-      await bookAppointment({
-        doctorId: id,
-        appointmentDate: selectedDate,
-        timeSlot: selectedSlot,
-        notes: ''
-      }).unwrap();
-      
-      toast.success('Appointment booked successfully!');
-      navigate('/patient/appointments');
+      // 1. Create Order
+      const orderResponse = await createRazorpayOrder({ doctorId: id }).unwrap();
+      const orderData = orderResponse.data;
+
+      // 2. Open Razorpay Checkout
+      const options = {
+        key: 'rzp_test_T6KTH3OVWt94D8', // Normally this would come from an API or env
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: 'HealthCare+',
+        description: 'Appointment Booking Fee',
+        order_id: orderData.orderId,
+        handler: async function (response) {
+          try {
+            // 3. Verify Payment
+            await verifyPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              appointmentData: {
+                doctorId: id,
+                appointmentDate: selectedDate,
+                timeSlot: selectedSlot,
+                notes: ''
+              }
+            }).unwrap();
+
+            toast.success('Appointment booked successfully!');
+            setShowSuccessPopup(true);
+            setIsPaymentProcessing(false);
+          } catch (err) {
+            toast.error(err?.data?.message || 'Payment verification failed');
+            setIsPaymentProcessing(false);
+          }
+        },
+        prefill: {
+          name: user.fullName,
+          email: user.email,
+        },
+        theme: {
+          color: '#1E3A8A'
+        },
+        modal: {
+          ondismiss: function () {
+            toast.error('Payment cancelled');
+            setIsPaymentProcessing(false);
+          }
+        }
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', function (response) {
+        toast.error('Payment failed. Please try again.');
+        setIsPaymentProcessing(false);
+      });
+      rzp.open();
+
     } catch (err) {
-      toast.error(err?.data?.message || 'Failed to book appointment');
+      toast.error(err?.data?.message || 'Failed to initialize payment');
+      setIsPaymentProcessing(false);
     }
   };
 
@@ -147,9 +211,22 @@ const DoctorDetails = () => {
               <span className="font-semibold text-gray-900">Clinic:</span> {doctor.clinicName}
             </p>
             <p className="flex justify-between border-b pb-2">
-              <span className="font-semibold text-gray-900">Location:</span> {doctor.clinicAddress}, {doctor.city}
+              <span className="font-semibold text-gray-900">Location:</span> {doctor.clinicAddress}, {doctor.city}{doctor.state ? `, ${doctor.state}` : ''}
             </p>
           </div>
+
+          {doctor.clinicGoogleMapsLink && (
+            <div className="mt-4 w-full">
+              <a 
+                href={doctor.clinicGoogleMapsLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white border-2 border-blue-100 text-blue-700 hover:bg-blue-50 hover:border-blue-200 rounded-lg font-semibold transition-colors shadow-sm"
+              >
+                <span role="img" aria-label="map pin">📍</span> View Clinic on Google Maps
+              </a>
+            </div>
+          )}
           
           {doctor.bio && (
             <div className="mt-6 text-sm text-gray-600 italic bg-gray-50 p-4 rounded-lg w-full">
@@ -238,16 +315,37 @@ const DoctorDetails = () => {
                 </div>
               )}
 
+              {/* Payment Summary */}
+              {selectedDate && selectedSlot && (
+                <div className="bg-blue-50 p-5 rounded-xl border border-blue-100 animate-fade-in-up">
+                  <h3 className="text-lg font-bold text-gray-900 mb-3 border-b border-blue-200 pb-2">Payment Summary</h3>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between text-gray-600">
+                      <span>Total Consultation Fee:</span>
+                      <span className="font-semibold text-gray-900">₹{doctor.consultationFee}</span>
+                    </div>
+                    <div className="flex justify-between text-gray-600">
+                      <span>Remaining Amount (Pay at Clinic):</span>
+                      <span className="font-semibold text-gray-900">₹{doctor.consultationFee - Math.round(doctor.consultationFee * 0.3)}</span>
+                    </div>
+                    <div className="flex justify-between text-lg font-bold text-blue-700 mt-2 pt-2 border-t border-blue-200">
+                      <span>Booking Amount (Pay Now):</span>
+                      <span>₹{Math.round(doctor.consultationFee * 0.3)}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Action */}
               <div className="pt-6 mt-6 border-t border-gray-100 flex justify-end">
                 <Button 
                   variant="primary" 
                   size="lg" 
                   onClick={handleBook} 
-                  disabled={isBooking || !selectedDate || !selectedSlot}
+                  disabled={isPaymentProcessing || !selectedDate || !selectedSlot}
                   className="w-full sm:w-auto px-10"
                 >
-                  {isBooking ? 'Booking...' : 'Book Appointment'}
+                  {isPaymentProcessing ? 'Processing Payment...' : 'Pay & Book Appointment'}
                 </Button>
               </div>
             </div>
@@ -295,6 +393,42 @@ const DoctorDetails = () => {
           </div>
         )}
       </div>
+
+      {/* Success Popup */}
+      {showSuccessPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm transition-opacity">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center transform animate-fade-in-up">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
+              </svg>
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">Appointment Booked Successfully!</h3>
+            <p className="text-gray-600 mb-4">
+              Your appointment has been confirmed successfully.
+            </p>
+            <div className="bg-blue-50 text-blue-800 text-sm p-4 rounded-lg mb-6 text-left border border-blue-100">
+              <p className="flex items-start gap-2">
+                <span className="text-xl">📧</span>
+                <span>Please check your email for your appointment details, payment confirmation, doctor information, date and time.</span>
+              </p>
+            </div>
+            <p className="text-sm text-gray-500 mb-6 font-medium">
+              Thank you for choosing our healthcare platform.
+            </p>
+            <Button 
+              variant="primary" 
+              className="w-full"
+              onClick={() => {
+                setShowSuccessPopup(false);
+                navigate('/patient/appointments');
+              }}
+            >
+              OK
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

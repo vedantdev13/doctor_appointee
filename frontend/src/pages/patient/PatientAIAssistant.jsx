@@ -1,15 +1,29 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useGetChatHistoryQuery, useChatWithAiMutation } from '../../features/ai/aiApi';
+import { useGetChatHistoryQuery, useChatWithAiMutation, useClearChatHistoryMutation } from '../../features/ai/aiApi';
 import { toast } from 'react-hot-toast';
 
 const PatientAIAssistant = () => {
   const { data, isLoading, refetch } = useGetChatHistoryQuery();
   const [chatWithAi, { isLoading: isSending }] = useChatWithAiMutation();
+  const [clearChatHistory, { isLoading: isClearing }] = useClearChatHistoryMutation();
   
   const [input, setInput] = useState('');
   const [localMessages, setLocalMessages] = useState([]);
   
   const messagesEndRef = useRef(null);
+
+  const handleClearChat = async () => {
+    if (window.confirm('Are you sure you want to clear your entire chat history? This cannot be undone.')) {
+      try {
+        await clearChatHistory().unwrap();
+        setLocalMessages([]);
+        toast.success('Chat history cleared successfully');
+        refetch();
+      } catch (err) {
+        toast.error('Failed to clear chat history');
+      }
+    }
+  };
 
   // Sync local messages with DB history initially
   useEffect(() => {
@@ -62,7 +76,7 @@ const PatientAIAssistant = () => {
   ];
 
   return (
-    <div className="max-w-5xl mx-auto h-[calc(100vh-140px)] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div className="max-w-5xl mx-auto h-[calc(100dvh-140px)] flex flex-col bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
       
       {/* Header & Disclaimer */}
       <div className="bg-blue-600 text-white p-5 flex flex-col sm:flex-row justify-between items-start sm:items-center">
@@ -72,6 +86,16 @@ const PatientAIAssistant = () => {
             AI Health Assistant
           </h1>
           <p className="text-blue-100 text-sm mt-1 opacity-90">Powered by Gemini - Your personal health guide</p>
+        </div>
+        <div className="mt-4 sm:mt-0">
+          <button 
+            onClick={handleClearChat}
+            disabled={isClearing || localMessages.length === 0}
+            className="text-sm bg-red-500 hover:bg-red-600 text-white py-1.5 px-3 rounded-lg shadow transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            Clear Chat
+          </button>
         </div>
       </div>
       

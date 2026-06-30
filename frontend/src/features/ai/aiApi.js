@@ -14,10 +14,18 @@ export const aiApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Chat'],
     }),
+    clearChatHistory: builder.mutation({
+      query: () => ({
+        url: '/ai/history',
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Chat'],
+    }),
   }),
 });
 
 export const {
   useGetChatHistoryQuery,
   useChatWithAiMutation,
+  useClearChatHistoryMutation,
 } = aiApi;

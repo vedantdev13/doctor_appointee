@@ -32,6 +32,8 @@ const DoctorDashboard = () => {
   const availability = doctor.availability || [];
   const serverAcceptingStatus = doctor.acceptingAppointments ?? true;
 
+
+
   // Local state for instant UI update
   const [isAcceptingAppointments, setIsAcceptingAppointments] = useState(serverAcceptingStatus);
 
@@ -109,6 +111,35 @@ const DoctorDashboard = () => {
     }
   };
 
+  const handleExport = async () => {
+    try {
+      const token = localStorage.getItem('token');
+
+      const response = await fetch('http://localhost:5000/api/v1/doctors/export/appointments', {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Appointments_Export.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      toast.success('Export successful');
+    } catch (err) {
+      toast.error('Failed to export appointments');
+    }
+  };
+
   const getDayAvailability = (dayName) => {
     const slots = availability.filter(a => a.day === dayName);
     if (slots.length === 0) return null;
@@ -130,9 +161,9 @@ const DoctorDashboard = () => {
     <div className="max-w-6xl mx-auto space-y-8 pb-12">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-gray-200 pb-5 gap-4">
         <h1 className="text-3xl font-bold text-gray-800">Doctor Dashboard</h1>
-        <div className="flex items-center space-x-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
           {doctorExists && (
-            <div className="flex items-center space-x-3 bg-white px-4 py-2 rounded-lg border border-gray-200 shadow-sm">
+            <div className="flex items-center space-x-3 bg-white px-4 py-2 rounded-lg border border-gray-200 shadow-sm w-full sm:w-auto justify-between sm:justify-start">
               <span className="text-gray-700 font-medium">Accepting Appointments</span>
               <button 
                 onClick={handleToggleAccepting}
@@ -143,8 +174,16 @@ const DoctorDashboard = () => {
               </button>
             </div>
           )}
-          <div className="flex space-x-3">
-            <Link to="/doctor/profile" className="px-6 py-2.5 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition shadow-sm">
+          <div className="flex flex-col sm:flex-row w-full sm:w-auto gap-3">
+            <button 
+              onClick={handleExport}
+              className="w-full sm:w-auto justify-center px-6 py-2.5 bg-green-600 text-white rounded-md font-medium hover:bg-green-700 transition shadow-sm flex items-center gap-2"
+              title="Download your appointment records for the last 3 months"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+              Export Data
+            </button>
+            <Link to="/doctor/profile" className="w-full sm:w-auto justify-center flex px-6 py-2.5 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 transition shadow-sm">
               Edit Profile
             </Link>
           </div>
@@ -165,6 +204,7 @@ const DoctorDashboard = () => {
           <p className="text-gray-500 text-sm font-bold uppercase tracking-wider mb-1">Available Slots</p>
           <p className="text-3xl font-bold text-gray-900">{availability.length}</p>
         </div>
+
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 flex flex-col justify-center">
           <div className="flex justify-between items-center mb-1">
             <p className="text-gray-500 text-sm font-bold uppercase tracking-wider">Profile Completion</p>
@@ -252,12 +292,12 @@ const DoctorDashboard = () => {
             {/* Upcoming Appointments Widget */}
             <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100 flex flex-col">
               <div className="flex justify-between items-center mb-5 border-b pb-2">
-                <h3 className="text-xl font-bold text-gray-800">Upcoming Appointments</h3>
+                <h3 className="text-xl font-bold text-gray-800">Recent & Upcoming Appointments</h3>
                 <Link to="/doctor/appointments" className="text-blue-600 hover:text-blue-800 text-sm font-bold">View All</Link>
               </div>
               
               <div className="flex-1 flex flex-col min-h-[200px]">
-                {upcomingAppointments.length === 0 ? (
+                {([...todaysAppointments, ...upcomingAppointments]).length === 0 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
                     <div className="bg-gray-50 p-4 rounded-full mb-4">
                       <svg className="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -267,7 +307,7 @@ const DoctorDashboard = () => {
                   </div>
                 ) : (
                   <div className="divide-y divide-gray-100">
-                    {upcomingAppointments.slice(0, 3).map((appt) => (
+                    {[...todaysAppointments, ...upcomingAppointments].slice(0, 5).map((appt) => (
                       <div key={appt._id} className="py-3 flex justify-between items-center">
                         <div>
                           <p className="font-bold text-gray-900">{appt.patientId?.fullName || 'Patient'}</p>

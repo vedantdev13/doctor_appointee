@@ -60,4 +60,18 @@ router.put('/profile', doctorController.updateProfile);
  */
 router.get('/me/profile', doctorController.getMyProfile); // We use a specific path to avoid conflict with /:id
 
+/**
+ * @route   GET /api/v1/doctors/export/appointments
+ * @desc    Export last 3 months of appointments to Excel
+ * @access  Private (Doctor only)
+ */
+router.get('/export/appointments', doctorController.exportAppointments);
+
+/**
+ * @route   PATCH /api/v1/doctors/autopay
+ * @desc    Toggle AutoPay preference
+ * @access  Private (Doctor only)
+ */
+router.patch('/autopay', doctorController.toggleAutoPay);
+
 module.exports = router;

@@ -9,6 +9,8 @@ const DoctorCard = ({ doctor }) => {
   const exp = doctor?.experienceYears || 0;
   const clinic = doctor?.clinicName || 'Clinic';
   const city = doctor?.city || 'City';
+  const state = doctor?.state || '';
+  const location = state ? `${city}, ${state}` : city;
   const fee = doctor?.consultationFee || 0;
 
   const photo = doctor?.userId?.profileImage || doctor?.profilePhoto || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=EBF4FF&color=1E3A8A`;
@@ -46,7 +48,7 @@ const DoctorCard = ({ doctor }) => {
             )}
           </p>
           <p><span className="font-semibold text-gray-900">Clinic:</span> {clinic}</p>
-          <p><span className="font-semibold text-gray-900">Location:</span> {city}</p>
+          <p><span className="font-semibold text-gray-900">Location:</span> {location}</p>
         </div>
 
         <div className="mt-6 flex justify-end">

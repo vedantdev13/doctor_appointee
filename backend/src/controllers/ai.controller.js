@@ -13,3 +13,8 @@ exports.generateResponse = catchAsync(async (req, res, next) => {
   
   res.status(200).json(new ApiResponse(200, { response: aiResponse }, 'AI response generated successfully'));
 });
+
+exports.deleteChatHistory = catchAsync(async (req, res, next) => {
+  await aiService.deleteChatHistory(req.user.id);
+  res.status(200).json(new ApiResponse(200, null, 'Chat history deleted successfully'));
+});

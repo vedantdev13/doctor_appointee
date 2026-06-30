@@ -42,7 +42,7 @@ const Login = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-10 bg-white p-8 rounded-xl shadow-md border border-gray-100">
+    <div className="w-[92%] sm:w-full max-w-md mx-auto mt-10 mb-10 bg-white p-6 sm:p-8 rounded-xl shadow-md border border-gray-100">
       <h2 className="text-3xl font-extrabold text-gray-900 mb-6 text-center">Log in to HealthCare</h2>
       
       {errorMsg && (

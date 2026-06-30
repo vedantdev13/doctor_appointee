@@ -1,12 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useGetDoctorsQuery } from '../../features/doctor/doctorApi';
 import DoctorCard from '../../components/common/DoctorCard';
 
 const DoctorsListing = () => {
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const initialSearch = searchParams.get('search') || '';
+
   const [filters, setFilters] = useState({
-    search: '',
+    search: initialSearch,
     specialization: '',
     city: '',
+    state: '',
     sort: ''
   });
 
@@ -28,7 +34,7 @@ const DoctorsListing = () => {
   };
 
   const clearFilters = () => {
-    setFilters({ search: '', specialization: '', city: '', sort: '' });
+    setFilters({ search: '', specialization: '', city: '', state: '', sort: '' });
   };
 
   return (
@@ -93,6 +99,18 @@ const DoctorsListing = () => {
                   />
                 </div>
 
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">State</label>
+                  <input 
+                    type="text" 
+                    name="state"
+                    value={filters.state}
+                    onChange={handleFilterChange}
+                    placeholder="e.g. New York" 
+                    className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                </div>
+
                 <div className="pt-4 border-t border-gray-100">
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Sort By</label>
                   <select 
@@ -128,7 +146,9 @@ const DoctorsListing = () => {
             ) : doctors.length === 0 ? (
               <div className="bg-white p-12 rounded-xl shadow-sm border border-gray-100 text-center flex flex-col items-center">
                 <svg className="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">No doctors found</h3>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  {filters.city || filters.state ? 'No doctors found in this location.' : 'No doctors found'}
+                </h3>
                 <p className="text-gray-500 max-w-md">Try adjusting your filters or search terms to find what you're looking for.</p>
                 <button onClick={clearFilters} className="mt-6 px-6 py-2 bg-blue-50 text-blue-700 font-bold rounded-lg hover:bg-blue-100 transition">
                   Clear Filters

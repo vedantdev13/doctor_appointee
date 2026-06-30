@@ -83,7 +83,7 @@ const PatientAppointments = () => {
       </div>
 
       {/* Tabs */}
-      <div className="flex space-x-2 border-b border-gray-200">
+      <div className="flex overflow-x-auto space-x-2 border-b border-gray-200 scrollbar-hide">
         {['Upcoming', 'Completed', 'Cancelled'].map(tab => (
           <button
             key={tab}
@@ -188,7 +188,7 @@ const PatientAppointments = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="p-6 pt-0 mt-auto flex gap-3">
+                    <div className="p-6 pt-0 mt-auto flex flex-col sm:flex-row gap-3">
                       <Link to={`/doctors/${doctor?._id}`} className="flex-1">
                         <Button variant="secondary" className="w-full text-sm py-2">View Doctor</Button>
                       </Link>

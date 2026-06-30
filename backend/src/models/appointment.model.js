@@ -24,10 +24,40 @@ const appointmentSchema = new mongoose.Schema(
       type: Number,
       required: [true, 'Please provide consultation fee'],
     },
+    bookingAmount: {
+      type: Number,
+    },
+    remainingAmount: {
+      type: Number,
+    },
+    platformCommission: {
+      type: Number,
+    },
+    doctorShare: {
+      type: Number,
+    },
     status: {
       type: String,
       enum: ['Pending', 'Confirmed', 'Cancelled', 'Completed'],
       default: 'Pending',
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['Pending', 'Completed', 'Failed', 'Refunded'],
+      default: 'Pending',
+    },
+    razorpayOrderId: {
+      type: String,
+    },
+    razorpayPaymentId: {
+      type: String,
+    },
+    paymentDate: {
+      type: Date,
+    },
+    paymentVerified: {
+      type: Boolean,
+      default: false,
     },
     notes: {
       type: String,
@@ -36,6 +66,15 @@ const appointmentSchema = new mongoose.Schema(
     cancellationReason: {
       type: String,
       default: '',
+    },
+    isArchivedForDoctor: {
+      type: Boolean,
+      default: false
+    },
+    patientSnapshot: {
+      patientName: String,
+      patientEmail: String,
+      patientPhone: String
     }
   },
   {

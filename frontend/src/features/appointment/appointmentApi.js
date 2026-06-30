@@ -10,6 +10,21 @@ export const appointmentApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Appointment'],
     }),
+    createRazorpayOrder: builder.mutation({
+      query: (data) => ({
+        url: '/payment/create-order',
+        method: 'POST',
+        body: data,
+      }),
+    }),
+    verifyPayment: builder.mutation({
+      query: (data) => ({
+        url: '/payment/verify',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Appointment'],
+    }),
     getPatientAppointments: builder.query({
       query: () => '/appointments/patient',
       providesTags: ['Appointment'],
@@ -35,6 +50,8 @@ export const appointmentApi = apiSlice.injectEndpoints({
 
 export const {
   useBookAppointmentMutation,
+  useCreateRazorpayOrderMutation,
+  useVerifyPaymentMutation,
   useGetPatientAppointmentsQuery,
   useGetDoctorAppointmentsQuery,
   useUpdateAppointmentStatusMutation,

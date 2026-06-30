@@ -21,6 +21,7 @@ router.use(protect);
 router.use(restrictTo('patient'));
 
 router.get('/history', aiController.getChatHistory);
+router.delete('/history', aiController.deleteChatHistory);
 
 router.post(
   '/chat',

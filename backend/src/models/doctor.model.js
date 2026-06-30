@@ -32,6 +32,10 @@ const doctorSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Please provide clinic address']
     },
+    clinicGoogleMapsLink: {
+      type: String,
+      default: ''
+    },
     city: {
       type: String,
       required: [true, 'Please provide city']
@@ -52,6 +56,10 @@ const doctorSchema = new mongoose.Schema(
       type: String,
       default: ''
     },
+    certificates: [{
+      name: String,
+      data: String
+    }],
     availabilityStatus: {
       type: String,
       enum: ['available', 'unavailable'],
@@ -71,6 +79,29 @@ const doctorSchema = new mongoose.Schema(
     isApprovedByAdmin: {
       type: Boolean,
       default: true
+    },
+    isSuspended: {
+      type: Boolean,
+      default: false
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: ['Active', 'Expired', 'Waived', 'Suspended'],
+      default: 'Waived'
+    },
+    subscriptionPlan: {
+      type: String,
+      default: 'Free Trial'
+    },
+    subscriptionStartDate: {
+      type: Date
+    },
+    subscriptionExpiryDate: {
+      type: Date
+    },
+    autoPayEnabled: {
+      type: Boolean,
+      default: false
     },
     acceptingAppointments: {
       type: Boolean,

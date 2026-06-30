@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 const DoctorAppointments = () => {
   const { data, isLoading } = useGetDoctorAppointmentsQuery();
   const [updateStatus, { isLoading: isUpdating }] = useUpdateAppointmentStatusMutation();
-  const [activeTab, setActiveTab] = useState('Today');
+  const [activeTab, setActiveTab] = useState('Upcoming');
 
   const appointments = data?.data?.appointments || [];
 
@@ -123,7 +123,7 @@ const DoctorAppointments = () => {
 
                   {/* Actions */}
                   {['Today', 'Upcoming'].includes(activeTab) && ['Pending', 'Confirmed'].includes(appointment.status) && (
-                    <div className="mt-auto pt-4 border-t border-gray-100 flex gap-3">
+                    <div className="mt-auto pt-4 border-t border-gray-100 flex flex-col sm:flex-row gap-3">
                       {appointment.status === 'Pending' && (
                         <button 
                           onClick={() => handleStatusUpdate(appointment._id, 'Confirmed')}

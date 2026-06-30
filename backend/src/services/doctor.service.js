@@ -88,7 +88,7 @@ exports.getDoctorProfileByUserId = async (userId) => {
 };
 
 exports.getAllDoctors = async (query) => {
-  let { page = 1, limit = 10, search, specialization, city, sort } = query;
+  let { page = 1, limit = 10, search, specialization, city, state, sort } = query;
   
   page = parseInt(page, 10);
   limit = parseInt(limit, 10);
@@ -104,6 +104,9 @@ exports.getAllDoctors = async (query) => {
   }
   if (city) {
     dbQuery.city = { $regex: city, $options: 'i' };
+  }
+  if (state) {
+    dbQuery.state = { $regex: state, $options: 'i' };
   }
   
   // Setup aggregation pipeline
@@ -246,4 +249,20 @@ exports.getDoctorById = async (id) => {
     throw new AppError('Doctor not found', 404);
   }
   return doctor;
+};
+
+exports.exportAppointmentsForDoctor = async (doctorId, res) => {
+  const Appointment = require('../models/appointment.model');
+  const excelUtil = require('../utils/excel.util');
+
+  // Get date 3 months ago
+  const threeMonthsAgo = new Date();
+  threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+
+  const appointments = await Appointment.find({
+    doctorId: doctorId,
+    createdAt: { $gte: threeMonthsAgo }
+  }).populate('patientId', 'fullName email phoneNumber');
+
+  await excelUtil.generateAppointmentsExcel(res, appointments);
 };

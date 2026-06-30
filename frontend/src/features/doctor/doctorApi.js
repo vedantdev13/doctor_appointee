@@ -33,6 +33,14 @@ export const doctorApi = apiSlice.injectEndpoints({
       query: () => '/doctors/me/profile',
       providesTags: ['Doctor'],
     }),
+    toggleAutoPay: builder.mutation({
+      query: (body) => ({
+        url: '/doctors/autopay',
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Doctor'],
+    }),
   }),
 });
 
@@ -42,4 +50,5 @@ export const {
   useCreateDoctorProfileMutation,
   useUpdateDoctorProfileMutation,
   useGetMyDoctorProfileQuery,
+  useToggleAutoPayMutation,
 } = doctorApi;

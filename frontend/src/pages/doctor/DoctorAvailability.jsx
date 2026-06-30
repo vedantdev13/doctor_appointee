@@ -1,12 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useGetMyDoctorProfileQuery, useUpdateDoctorProfileMutation } from '../../features/doctor/doctorApi';
+import { useParams } from 'react-router-dom';
+import { useGetMyDoctorProfileQuery, useUpdateDoctorProfileMutation, useGetDoctorByIdQuery } from '../../features/doctor/doctorApi';
+import { useUpdateDoctorAdminMutation } from '../../features/admin/adminApi';
 import { toast } from 'react-hot-toast';
 
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 const DoctorAvailability = () => {
-  const { data: profileData, isLoading: isProfileLoading, refetch } = useGetMyDoctorProfileQuery();
+  const { id: adminDoctorId } = useParams();
+  const isEditingAsAdmin = !!adminDoctorId;
+
+  const { data: myProfile, isLoading: isMyProfileLoading, refetch: refetchMy } = useGetMyDoctorProfileQuery(undefined, { skip: isEditingAsAdmin });
+  const { data: adminProfile, isLoading: isAdminProfileLoading, refetch: refetchAdmin } = useGetDoctorByIdQuery(adminDoctorId, { skip: !isEditingAsAdmin });
+
+  const profileData = isEditingAsAdmin ? adminProfile : myProfile;
+  const isProfileLoading = isEditingAsAdmin ? isAdminProfileLoading : isMyProfileLoading;
+  const refetch = isEditingAsAdmin ? refetchAdmin : refetchMy;
+
   const [updateProfile, { isLoading: isUpdating }] = useUpdateDoctorProfileMutation();
+  const [updateDoctorAdmin, { isLoading: isAdminUpdating }] = useUpdateDoctorAdminMutation();
 
   const [availability, setAvailability] = useState([]);
   const [newSlot, setNewSlot] = useState({
@@ -36,8 +48,13 @@ const DoctorAvailability = () => {
     const updatedAvailability = [...availability, newSlot];
     
     try {
-      await updateProfile({ availability: updatedAvailability }).unwrap();
-      toast.success('Availability added successfully!');
+      if (isEditingAsAdmin) {
+        await updateDoctorAdmin({ id: adminDoctorId, availability: updatedAvailability }).unwrap();
+        toast.success('Availability added by Admin!');
+      } else {
+        await updateProfile({ availability: updatedAvailability }).unwrap();
+        toast.success('Availability added successfully!');
+      }
       setAvailability(updatedAvailability);
       refetch();
     } catch (err) {
@@ -49,8 +66,13 @@ const DoctorAvailability = () => {
     const updatedAvailability = availability.filter((_, i) => i !== index);
     
     try {
-      await updateProfile({ availability: updatedAvailability }).unwrap();
-      toast.success('Availability removed successfully!');
+      if (isEditingAsAdmin) {
+        await updateDoctorAdmin({ id: adminDoctorId, availability: updatedAvailability }).unwrap();
+        toast.success('Availability removed by Admin!');
+      } else {
+        await updateProfile({ availability: updatedAvailability }).unwrap();
+        toast.success('Availability removed successfully!');
+      }
       setAvailability(updatedAvailability);
       refetch();
     } catch (err) {
@@ -119,10 +141,10 @@ const DoctorAvailability = () => {
 
             <button 
               type="submit" 
-              disabled={isUpdating}
+              disabled={isUpdating || isAdminUpdating}
               className="w-full py-3 mt-4 bg-green-600 text-white rounded-md font-bold text-lg hover:bg-green-700 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
             >
-              {isUpdating ? 'Saving...' : 'Add Availability'}
+              {isUpdating || isAdminUpdating ? 'Saving...' : 'Add Availability'}
             </button>
           </form>
         </div>
@@ -164,7 +186,7 @@ const DoctorAvailability = () => {
                     
                     <button 
                       onClick={() => handleDeleteSlot(index)}
-                      disabled={isUpdating}
+                      disabled={isUpdating || isAdminUpdating}
                       className="p-2 text-red-500 hover:text-white hover:bg-red-500 rounded transition disabled:opacity-50"
                       title="Delete Slot"
                     >
