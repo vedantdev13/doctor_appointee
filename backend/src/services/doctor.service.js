@@ -88,16 +88,22 @@ exports.getDoctorProfileByUserId = async (userId) => {
 };
 
 exports.getAllDoctors = async (query) => {
-  let { page = 1, limit = 10, search, specialization, city, state, sort } = query;
+  let { page = 1, limit = 10, search, specialization, city, state, sort, status } = query;
   
   page = parseInt(page, 10);
   limit = parseInt(limit, 10);
   
   // Base query ensures only accepting doctors are shown (admin approval bypassed for now)
   const dbQuery = {
-    // isApprovedByAdmin: true, // Bypassed for now to allow immediate discovery
     acceptingAppointments: { $ne: false } // Fix: allow legacy docs missing the field to be treated as true
   };
+  
+  if (status) {
+    dbQuery.status = status;
+  } else {
+    // Hide 'Removed' by default unless explicitly asked
+    dbQuery.status = { $ne: 'Removed' };
+  }
   
   if (specialization) {
     dbQuery.specialization = { $regex: specialization, $options: 'i' };

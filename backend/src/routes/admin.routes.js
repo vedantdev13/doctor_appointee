@@ -51,6 +51,13 @@ router.patch('/doctors/:id/suspend', adminController.suspendDoctor);
 router.patch('/doctors/:id/reactivate', adminController.reactivateDoctor);
 
 /**
+ * @route   PATCH /api/v1/admin/doctors/:id/remove
+ * @desc    Remove a suspended doctor
+ * @access  Private (Admin only)
+ */
+router.patch('/doctors/:id/remove', adminController.removeDoctor);
+
+/**
  * @route   PUT /api/v1/admin/doctors/:id/profile
  * @desc    Admin update a doctor's profile
  * @access  Private (Admin only)

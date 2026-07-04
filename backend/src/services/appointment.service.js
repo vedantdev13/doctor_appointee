@@ -16,6 +16,10 @@ exports.bookAppointment = async (patientId, appointmentData) => {
     throw new AppError('Doctor is not accepting appointments at this time', 400);
   }
 
+  if (doctor.status && doctor.status !== 'Active') {
+    throw new AppError('This doctor is currently not available for booking', 400);
+  }
+
   // Double booking check at service level (though db handles it too)
   const existingBooking = await Appointment.findOne({
     doctorId,
@@ -66,6 +70,10 @@ exports.createPaidAppointment = async (patientId, appointmentData) => {
 
   if (!doctor.acceptingAppointments) {
     throw new AppError('Doctor is not accepting appointments at this time', 400);
+  }
+
+  if (doctor.status && doctor.status !== 'Active') {
+    throw new AppError('This doctor is currently not available for booking', 400);
   }
 
   // Idempotency check: if this razorpayOrderId already has an appointment, return it

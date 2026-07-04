@@ -76,6 +76,11 @@ const doctorSchema = new mongoose.Schema(
       slotDuration: { type: Number, enum: [15, 30, 60], default: 30 },
       isAvailable: { type: Boolean, default: true }
     }],
+    status: {
+      type: String,
+      enum: ['Pending', 'Active', 'Suspended', 'Removed'],
+      default: 'Pending'
+    },
     isApprovedByAdmin: {
       type: Boolean,
       default: true

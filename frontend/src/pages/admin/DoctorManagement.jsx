@@ -5,31 +5,46 @@ import {
   useApproveDoctorMutation, 
   useRejectDoctorMutation,
   useSuspendDoctorMutation,
-  useReactivateDoctorMutation
+  useReactivateDoctorMutation,
+  useRemoveDoctorMutation
 } from '../../features/admin/adminApi';
 import toast from 'react-hot-toast';
 
 const DoctorManagement = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [showRemoved, setShowRemoved] = useState(false);
+  const [confirmModal, setConfirmModal] = useState({ isOpen: false, action: null, id: null, name: null });
   
-  const { data, isLoading, refetch } = useGetAdminDoctorsQuery({ page, limit: 10, search });
+  const { data, isLoading, refetch } = useGetAdminDoctorsQuery({ page, limit: 10, search, status: showRemoved ? 'Removed' : undefined });
   const [approveDoctor] = useApproveDoctorMutation();
   const [rejectDoctor] = useRejectDoctorMutation();
   const [suspendDoctor] = useSuspendDoctorMutation();
   const [reactivateDoctor] = useReactivateDoctorMutation();
+  const [removeDoctor] = useRemoveDoctorMutation();
 
-  const handleAction = async (action, id, name) => {
+  const handleActionClick = (action, id, name) => {
+    if (['suspend', 'reactivate', 'remove'].includes(action)) {
+      setConfirmModal({ isOpen: true, action, id, name });
+    } else {
+      executeAction(action, id, name);
+    }
+  };
+
+  const executeAction = async (action, id, name) => {
     try {
       if (action === 'approve') await approveDoctor(id).unwrap();
       if (action === 'reject') await rejectDoctor(id).unwrap();
       if (action === 'suspend') await suspendDoctor(id).unwrap();
       if (action === 'reactivate') await reactivateDoctor(id).unwrap();
+      if (action === 'remove') await removeDoctor(id).unwrap();
       
       toast.success(`Action successful on ${name}`);
       refetch();
     } catch (err) {
       toast.error(err?.data?.message || 'Action failed');
+    } finally {
+      setConfirmModal({ isOpen: false, action: null, id: null, name: null });
     }
   };
 
@@ -40,14 +55,26 @@ const DoctorManagement = () => {
           <h1 className="text-3xl font-bold text-gray-900">Doctor Management</h1>
           <p className="text-gray-500 mt-2">Manage all doctors on the platform.</p>
         </div>
-        <div className="w-full sm:w-1/3">
+        <div className="w-full sm:w-auto flex flex-col sm:flex-row items-start sm:items-center gap-4">
           <input 
             type="text" 
             placeholder="Search doctors..." 
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full sm:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+          <label className="flex items-center space-x-2 text-sm text-gray-700 cursor-pointer">
+            <input 
+              type="checkbox" 
+              checked={showRemoved} 
+              onChange={(e) => {
+                setShowRemoved(e.target.checked);
+                setPage(1);
+              }} 
+              className="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer" 
+            />
+            <span>Show Removed Doctors</span>
+          </label>
         </div>
       </div>
 
@@ -95,11 +122,15 @@ const DoctorManagement = () => {
                       <div className="text-sm text-gray-500">{doctor.city}{doctor.state ? `, ${doctor.state}` : ''}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      {doctor.isSuspended ? (
+                      {doctor.status === 'Removed' ? (
+                        <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
+                          Removed
+                        </span>
+                      ) : doctor.status === 'Suspended' || doctor.isSuspended ? (
                         <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
                           Suspended
                         </span>
-                      ) : !doctor.isApprovedByAdmin ? (
+                      ) : doctor.status === 'Pending' || !doctor.isApprovedByAdmin ? (
                         <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
                           Pending Approval
                         </span>
@@ -110,19 +141,22 @@ const DoctorManagement = () => {
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-3">
-                      {!doctor.isApprovedByAdmin && (
+                      {(doctor.status === 'Pending' || (!doctor.status && !doctor.isApprovedByAdmin)) && doctor.status !== 'Removed' && (
                         <>
-                          <button onClick={() => handleAction('approve', doctor._id, doctor.userId?.fullName)} className="text-green-600 hover:text-green-900">Approve</button>
-                          <button onClick={() => handleAction('reject', doctor._id, doctor.userId?.fullName)} className="text-red-600 hover:text-red-900">Reject</button>
+                          <button onClick={() => handleActionClick('approve', doctor._id, doctor.userId?.fullName)} className="text-green-600 hover:text-green-900">Approve</button>
+                          <button onClick={() => handleActionClick('reject', doctor._id, doctor.userId?.fullName)} className="text-red-600 hover:text-red-900">Reject</button>
                         </>
                       )}
                       
-                      {doctor.isApprovedByAdmin && !doctor.isSuspended && (
-                        <button onClick={() => handleAction('suspend', doctor._id, doctor.userId?.fullName)} className="text-red-600 hover:text-red-900">Suspend</button>
+                      {(doctor.status === 'Active' || (!doctor.status && doctor.isApprovedByAdmin && !doctor.isSuspended)) && (
+                        <button onClick={() => handleActionClick('suspend', doctor._id, doctor.userId?.fullName)} className="text-red-600 hover:text-red-900">Suspend</button>
                       )}
                       
-                      {doctor.isSuspended && (
-                        <button onClick={() => handleAction('reactivate', doctor._id, doctor.userId?.fullName)} className="text-blue-600 hover:text-blue-900">Reactivate</button>
+                      {(doctor.status === 'Suspended' || (!doctor.status && doctor.isSuspended)) && (
+                        <>
+                          <button onClick={() => handleActionClick('reactivate', doctor._id, doctor.userId?.fullName)} className="text-blue-600 hover:text-blue-900">Reactivate</button>
+                          <button onClick={() => handleActionClick('remove', doctor._id, doctor.userId?.fullName)} className="text-gray-600 hover:text-gray-900">Remove</button>
+                        </>
                       )}
 
                       <Link 
@@ -161,6 +195,45 @@ const DoctorManagement = () => {
           </div>
         )}
       </div>
+
+      {/* Confirmation Modal */}
+      {confirmModal.isOpen && (
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black bg-opacity-50 p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl animate-fade-in-up">
+            <h3 className="text-xl font-bold text-gray-900 mb-2">
+              {confirmModal.action === 'remove' ? 'Remove Doctor' : 
+               confirmModal.action === 'suspend' ? 'Suspend Doctor' : 
+               'Reactivate Doctor'}
+            </h3>
+            <p className="text-gray-600 mb-6">
+              {confirmModal.action === 'remove' 
+                ? 'This doctor will be removed from the platform. Existing appointments, payments, reviews and database records will remain preserved. This action can be reversed later if required.' 
+                : confirmModal.action === 'suspend' 
+                ? 'Are you sure you want to suspend this doctor? They will not be able to log in or receive new bookings.'
+                : 'Are you sure you want to reactivate this doctor? They will regain full access to the platform.'}
+            </p>
+            <div className="flex justify-end space-x-3">
+              <button 
+                onClick={() => setConfirmModal({ isOpen: false, action: null, id: null, name: null })}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={() => executeAction(confirmModal.action, confirmModal.id, confirmModal.name)}
+                className={`px-4 py-2 rounded-lg text-white font-medium transition-colors ${
+                  confirmModal.action === 'remove' ? 'bg-gray-800 hover:bg-gray-900' :
+                  confirmModal.action === 'suspend' ? 'bg-red-600 hover:bg-red-700' :
+                  'bg-blue-600 hover:bg-blue-700'
+                }`}
+              >
+                {confirmModal.action === 'remove' ? 'Remove' : 
+                 confirmModal.action === 'suspend' ? 'Suspend' : 'Reactivate'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

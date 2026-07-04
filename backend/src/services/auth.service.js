@@ -1,4 +1,5 @@
 const User = require('../models/user.model');
+const Doctor = require('../models/doctor.model');
 const jwt = require('jsonwebtoken');
 const AppError = require('../utils/AppError');
 
@@ -40,6 +41,22 @@ exports.loginUser = async (email, password) => {
   
   if (!user || !(await user.matchPassword(password))) {
     throw new AppError('Incorrect email or password', 401);
+  }
+
+  // Check Doctor status
+  if (user.role === 'doctor') {
+    const doctor = await Doctor.findOne({ userId: user._id });
+    if (doctor) {
+      if (doctor.status === 'Pending') {
+        throw new AppError('Your account is awaiting admin approval.', 403);
+      }
+      if (doctor.status === 'Suspended') {
+        throw new AppError('Your account has been suspended by the admin.', 403);
+      }
+      if (doctor.status === 'Removed') {
+        throw new AppError('Your account has been removed from the platform.', 403);
+      }
+    }
   }
 
   // Generate Token

@@ -12,25 +12,36 @@ exports.getAllDoctors = catchAsync(async (req, res, next) => {
 });
 
 exports.approveDoctor = catchAsync(async (req, res, next) => {
-  const doctor = await doctorService.updateDoctorById(req.params.id, { isApprovedByAdmin: true });
+  const doctor = await doctorService.updateDoctorById(req.params.id, { isApprovedByAdmin: true, status: 'Active', isSuspended: false });
   res.status(200).json(new ApiResponse(200, { doctor }, 'Doctor approved successfully'));
 });
 
 exports.rejectDoctor = catchAsync(async (req, res, next) => {
-  const doctor = await doctorService.updateDoctorById(req.params.id, { isApprovedByAdmin: false });
+  const doctor = await doctorService.updateDoctorById(req.params.id, { isApprovedByAdmin: false, status: 'Pending' });
   res.status(200).json(new ApiResponse(200, { doctor }, 'Doctor rejected/unapproved successfully'));
 });
 
 // Doctor Management
 exports.suspendDoctor = catchAsync(async (req, res, next) => {
-  const doctor = await doctorService.updateDoctorById(req.params.id, { isSuspended: true });
+  const doctor = await doctorService.updateDoctorById(req.params.id, { isSuspended: true, status: 'Suspended' });
   res.status(200).json(new ApiResponse(200, { doctor }, 'Doctor suspended successfully'));
 });
 
 exports.reactivateDoctor = catchAsync(async (req, res, next) => {
-  const doctor = await doctorService.updateDoctorById(req.params.id, { isSuspended: false });
+  const doctor = await doctorService.updateDoctorById(req.params.id, { isSuspended: false, status: 'Active' });
   res.status(200).json(new ApiResponse(200, { doctor }, 'Doctor reactivated successfully'));
 });
+
+exports.removeDoctor = catchAsync(async (req, res, next) => {
+  const doc = await Doctor.findById(req.params.id);
+  if (!doc) return next(new AppError('Doctor not found', 404));
+  if (doc.status !== 'Suspended' && doc.isSuspended !== true) {
+    return next(new AppError('Only suspended doctors can be removed', 400));
+  }
+  const doctor = await doctorService.updateDoctorById(req.params.id, { status: 'Removed' });
+  res.status(200).json(new ApiResponse(200, { doctor }, 'Doctor removed successfully'));
+});
+
 
 
 // Admin Master Access to Doctor Profiles

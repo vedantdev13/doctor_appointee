@@ -23,7 +23,8 @@ exports.getMyProfile = catchAsync(async (req, res, next) => {
 
 exports.getAllDoctors = catchAsync(async (req, res, next) => {
   // Public facing - temporarily bypassing isApprovedByAdmin filter
-  const query = { ...req.query }; // Removed isApprovedByAdmin: true for immediate discovery
+  const query = { ...req.query };
+  query.status = 'Active'; // Only Active doctors in public search
   console.log("CONTROLLER QUERY:", query);
   const result = await doctorService.getAllDoctors(query);
   

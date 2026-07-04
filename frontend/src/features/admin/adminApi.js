@@ -41,6 +41,13 @@ export const adminApi = apiSlice.injectEndpoints({
       }),
       invalidatesTags: ['Admin', 'Doctor'],
     }),
+    removeDoctor: builder.mutation({
+      query: (id) => ({
+        url: `/admin/doctors/${id}/remove`,
+        method: 'PATCH',
+      }),
+      invalidatesTags: ['Admin', 'Doctor'],
+    }),
     updateDoctorAdmin: builder.mutation({
       query: ({ id, ...body }) => ({
         url: `/admin/doctors/${id}/profile`,
@@ -87,6 +94,7 @@ export const {
   useRejectDoctorMutation,
   useSuspendDoctorMutation,
   useReactivateDoctorMutation,
+  useRemoveDoctorMutation,
   useUpdateDoctorAdminMutation,
   useGetAdminPatientsQuery,
   useSuspendUserMutation,
