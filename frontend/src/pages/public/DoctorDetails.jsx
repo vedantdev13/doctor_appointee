@@ -2,11 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useGetDoctorByIdQuery } from '../../features/doctor/doctorApi';
-import { 
-  useBookAppointmentMutation, 
-  useGetBookedSlotsQuery, 
-  useCreateRazorpayOrderMutation, 
-  useVerifyPaymentMutation 
+import {
+  useBookAppointmentMutation,
+  useGetBookedSlotsQuery,
+  useCreateRazorpayOrderMutation,
+  useVerifyPaymentMutation
 } from '../../features/appointment/appointmentApi';
 import { useGetDoctorReviewsQuery } from '../../features/review/reviewApi';
 import { toast } from 'react-hot-toast';
@@ -62,7 +62,7 @@ const DoctorDetails = () => {
   // Generate time slots based on doctor's availability and day config
   const generatedSlots = useMemo(() => {
     if (!dayConfig) return [];
-    
+
     const slots = [];
     const start = new Date(`${selectedDate}T${dayConfig.startTime}`);
     const end = new Date(`${selectedDate}T${dayConfig.endTime}`);
@@ -106,7 +106,7 @@ const DoctorDetails = () => {
 
       // 2. Open Razorpay Checkout
       const options = {
-        key: 'rzp_test_T6KTH3OVWt94D8', // Normally this would come from an API or env
+        key: 'rzp_live_T9POcHDSaFtQIU', // Normally this would come from an API or env
         amount: orderData.amount,
         currency: orderData.currency,
         name: 'HealthCare+',
@@ -185,13 +185,13 @@ const DoctorDetails = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 py-10">
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 flex flex-col md:flex-row gap-8">
-        
+
         {/* Doctor Info Sidebar */}
         <div className="w-full md:w-1/3 flex flex-col items-center md:items-start text-center md:text-left">
           <img src={photo} alt={name} className="w-48 h-48 rounded-full object-cover border-4 border-blue-50 shadow-md mb-6" />
           <h1 className="text-3xl font-bold text-gray-900">{name}</h1>
           <p className="text-xl text-blue-600 font-medium mb-3">{doctor.specialization}</p>
-          
+
           <div className="flex items-center gap-2 mb-6 bg-yellow-50 px-3 py-1.5 rounded-lg border border-yellow-100">
             <svg className="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20">
               <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -199,7 +199,7 @@ const DoctorDetails = () => {
             <span className="font-bold text-gray-900">{doctor.averageRating || '0.0'}</span>
             <span className="text-gray-500 text-sm">({doctor.totalReviews || 0} Reviews)</span>
           </div>
-          
+
           <div className="w-full space-y-3 text-gray-700">
             <p className="flex justify-between border-b pb-2">
               <span className="font-semibold text-gray-900">Experience:</span> {doctor.experienceYears} Years
@@ -217,7 +217,7 @@ const DoctorDetails = () => {
 
           {doctor.clinicGoogleMapsLink && (
             <div className="mt-4 w-full">
-              <a 
+              <a
                 href={doctor.clinicGoogleMapsLink}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -227,7 +227,7 @@ const DoctorDetails = () => {
               </a>
             </div>
           )}
-          
+
           {doctor.bio && (
             <div className="mt-6 text-sm text-gray-600 italic bg-gray-50 p-4 rounded-lg w-full">
               "{doctor.bio}"
@@ -252,7 +252,7 @@ const DoctorDetails = () => {
                   {availableDates.map(({ dateString, dayName }) => {
                     // Check if doctor works on this day
                     const isWorkingDay = doctor.availability?.some(a => a.day === dayName && a.isAvailable);
-                    
+
                     return (
                       <button
                         key={dateString}
@@ -262,10 +262,10 @@ const DoctorDetails = () => {
                           setSelectedSlot('');
                         }}
                         className={`flex-shrink-0 flex flex-col items-center justify-center p-3 rounded-xl border-2 transition-all min-w-[80px]
-                          ${selectedDate === dateString 
-                            ? 'border-blue-600 bg-blue-50' 
-                            : isWorkingDay 
-                              ? 'border-gray-200 bg-white hover:border-blue-300' 
+                          ${selectedDate === dateString
+                            ? 'border-blue-600 bg-blue-50'
+                            : isWorkingDay
+                              ? 'border-gray-200 bg-white hover:border-blue-300'
                               : 'border-gray-100 bg-gray-50 opacity-50 cursor-not-allowed'
                           }`}
                       >
@@ -298,7 +298,7 @@ const DoctorDetails = () => {
                             disabled={isBooked}
                             onClick={() => setSelectedSlot(slot)}
                             className={`py-2 px-3 rounded-lg border text-sm font-medium transition-all
-                              ${isBooked 
+                              ${isBooked
                                 ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed line-through'
                                 : selectedSlot === slot
                                   ? 'bg-blue-600 text-white border-blue-600 shadow-md'
@@ -338,10 +338,10 @@ const DoctorDetails = () => {
 
               {/* Action */}
               <div className="pt-6 mt-6 border-t border-gray-100 flex justify-end">
-                <Button 
-                  variant="primary" 
-                  size="lg" 
-                  onClick={handleBook} 
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={handleBook}
                   disabled={isPaymentProcessing || !selectedDate || !selectedSlot}
                   className="w-full sm:w-auto px-10"
                 >
@@ -356,7 +356,7 @@ const DoctorDetails = () => {
       {/* Reviews Section */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mt-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-6 pb-4 border-b border-gray-100">Patient Reviews</h2>
-        
+
         {reviews.length === 0 ? (
           <div className="text-center py-8">
             <svg className="w-12 h-12 text-gray-300 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
@@ -367,7 +367,7 @@ const DoctorDetails = () => {
             {reviews.map(review => {
               const patientName = review.patientId?.fullName || 'Anonymous';
               const patientPhoto = review.patientId?.profileImage || `https://ui-avatars.com/api/?name=${encodeURIComponent(patientName)}`;
-              
+
               return (
                 <div key={review._id} className="bg-gray-50 rounded-xl p-5 border border-gray-100">
                   <div className="flex justify-between items-start mb-3">
@@ -416,8 +416,8 @@ const DoctorDetails = () => {
             <p className="text-sm text-gray-500 mb-6 font-medium">
               Thank you for choosing our healthcare platform.
             </p>
-            <Button 
-              variant="primary" 
+            <Button
+              variant="primary"
               className="w-full"
               onClick={() => {
                 setShowSuccessPopup(false);

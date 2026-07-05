@@ -4,6 +4,12 @@ const errorHandler = (err, req, res, next) => {
   let error = { ...err };
   error.message = err.message;
 
+  // Razorpay SDK error handling
+  if (err.error && err.error.description) {
+    error.message = err.error.description;
+    error.statusCode = err.statusCode || 400;
+  }
+
   // Mongoose bad ObjectId
   if (err.name === 'CastError') {
     const message = `Resource not found. Invalid: ${err.path}`;
